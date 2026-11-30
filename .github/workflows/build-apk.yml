@@ -1,50 +1,76 @@
 name: Build ORZON MARKET APK
 
 on:
-  workflow_dispatch:
-  push:
-    paths:
-      - 'ORZON-MARKET-UPDATED.zip'
-      - '.github/workflows/build-apk.yml'
+workflow_dispatch:
+push:
+paths:
+- 'ORZON-MARKET-UPDATED.zip'
+- '.github/workflows/build-apk.yml'
 
 permissions:
-  contents: read
+contents: read
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+build:
+runs-on: ubuntu-latest
 
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+steps:
+  - name: Checkout
+    uses: actions/checkout@v4
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
+  - name: Setup Java
+    uses: actions/setup-java@v4
+    with:
+      distribution: temurin
+      java-version: '17'
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
+  - name: Setup Gradle
+    uses: gradle/actions/setup-gradle@v4
+    with:
+      gradle-version: '8.9'
 
-      - name: Extract Android project
-        run: |
-          unzip -q ORZON-MARKET-UPDATED.zip -d extracted
-          PROJECT_FILE=$(find extracted -name settings.gradle -type f | head -n 1)
-          if [ -z "$PROJECT_FILE" ]; then
-            echo "Android loyiha topilmadi!"
-            exit 1
-          fi
-          PROJECT_DIR=$(dirname "$PROJECT_FILE")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+  - name: Extract Android project
+    run: |
+      unzip -q ORZON-MARKET-UPDATED.zip -d extracted
+      PROJECT_FILE=$(find extracted -name settings.gradle -type f | head -n 1)
+      if [ -z "$PROJECT_FILE" ]; then
+        echo "Android loyiha topilmadi!"
+        exit 1
+      fi
+      PROJECT_DIR=$(dirname "$PROJECT_FILE")
+      echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
 
-      - name: Build APK
-        run: gradle -p "$PROJECT_DIR" assembleDebug
+  - name: Set Java and Kotlin target to 17
+    run: |
+      python3 - "$PROJECT_DIR/app/build.gradle" <<'PY'
+      import sys
+      from pathlib import Path
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: ORZON-MARKET-APK
-          path: extracted/**/app/build/outputs/apk/debug/app-debug.apk
+      p = Path(sys.argv[1])
+      s = p.read_text()
+
+      block = """
+          compileOptions {
+              sourceCompatibility JavaVersion.VERSION_17
+              targetCompatibility JavaVersion.VERSION_17
+          }
+          kotlinOptions {
+              jvmTarget = '17'
+          }
+      """
+
+      if 'sourceCompatibility JavaVersion.VERSION_17' not in s:
+          s = s.replace('android {', 'android {' + block, 1)
+
+      p.write_text(s)
+      print("Java va Kotlin 17 ga moslandi")
+      PY
+
+  - name: Build APK
+    run: gradle -p "$PROJECT_DIR" assembleDebug
+
+  - name: Upload APK
+    uses: actions/upload-artifact@v4
+    with:
+      name: ORZON-MARKET-APK
+      path: extracted/**/app/build/outputs/apk/debug/app-debug.apk
