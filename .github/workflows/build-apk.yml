@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'ORZON_MARKET_Android_Project.zip'
+      - 'ORZON-MARKET-UPDATED.zip'
       - '.github/workflows/build-apk.yml'
 
 permissions:
@@ -31,8 +31,12 @@ jobs:
 
       - name: Extract Android project
         run: |
-          unzip -q ORZON_MARKET_Android_Project.zip -d extracted
+          unzip -q ORZON-MARKET-UPDATED.zip -d extracted
           PROJECT_FILE=$(find extracted -name settings.gradle -type f | head -n 1)
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "Android loyiha topilmadi!"
+            exit 1
+          fi
           PROJECT_DIR=$(dirname "$PROJECT_FILE")
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
 
